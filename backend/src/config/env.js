@@ -1,0 +1,32 @@
+'use strict';
+require('dotenv').config({ quiet: true });
+
+const NODE_ENV = process.env.NODE_ENV || 'development';
+const isDevLike = NODE_ENV === 'development' || NODE_ENV === 'test';
+
+const toBool = (v, def = false) => (v === undefined ? def : String(v).toLowerCase() === 'true');
+
+const config = Object.freeze({
+  nodeEnv: NODE_ENV,
+  port: Number(process.env.PORT) || 4000,
+  mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017',
+  masterDbName: process.env.MASTER_DB_NAME || 'tenantos_master',
+  tenantsCollection: process.env.TENANTS_COLLECTION || 'tenants',
+  // Production: tenants are resolved from <slug>.<BASE_DOMAIN>
+  baseDomain: (process.env.BASE_DOMAIN || 'tenantos.local').toLowerCase(),
+  // Development-only header override. Forced OFF outside development/test.
+  allowDevTenantHeader: isDevLike && toBool(process.env.ALLOW_DEV_TENANT_HEADER, false),
+  devTenantHeader: 'x-tenant-slug',
+  // Exact browser origins allowed to call the API (comma-separated).
+  corsOrigins: (process.env.CORS_ORIGINS || '')
+    .split(',').map((o) => o.trim()).filter(Boolean),
+  // DEV ONLY: also allow http://<slug>.localhost:<FRONTEND_DEV_PORT> so unknown
+  // tenants get a real 404 instead of a CORS failure. Forced off in production.
+  corsDevTenantOrigins: isDevLike && toBool(process.env.CORS_ALLOW_LOCALHOST_TENANTS, false),
+  frontendDevPort: Number(process.env.FRONTEND_DEV_PORT) || 5173,
+  trustProxy: toBool(process.env.TRUST_PROXY, false),
+  maxTenantConnections: Number(process.env.MAX_TENANT_CONNECTIONS) || 100,
+  serverSelectionTimeoutMS: Number(process.env.MONGO_SERVER_SELECTION_TIMEOUT_MS) || 5000,
+});
+
+module.exports = config;
