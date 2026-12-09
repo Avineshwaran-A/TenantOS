@@ -24,9 +24,13 @@ const config = Object.freeze({
   // tenants get a real 404 instead of a CORS failure. Forced off in production.
   corsDevTenantOrigins: isDevLike && toBool(process.env.CORS_ALLOW_LOCALHOST_TENANTS, false),
   frontendDevPort: Number(process.env.FRONTEND_DEV_PORT) || 5173,
+  // Company registration / tenant DB provisioning. OFF unless explicitly set to "true".
+  allowTenantProvisioning: toBool(process.env.ALLOW_TENANT_PROVISIONING, false),
+  // A "provisioning" registry record older than this is treated as abandoned and may be reclaimed.
+  provisioningStaleMs: Number(process.env.PROVISIONING_STALE_MS) || 15 * 60 * 1000,
   trustProxy: toBool(process.env.TRUST_PROXY, false),
   maxTenantConnections: Number(process.env.MAX_TENANT_CONNECTIONS) || 100,
-  serverSelectionTimeoutMS: Number(process.env.MONGO_SERVER_SELECTION_TIMEOUT_MS) || 5000,
+  serverSelectionTimeoutMS: Number(process.env.MONGO_SERVER_SELECTION_TIMEOUT_MS) || 10000,
 });
 
 module.exports = config;

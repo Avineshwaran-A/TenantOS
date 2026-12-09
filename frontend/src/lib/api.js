@@ -1,10 +1,11 @@
 import { API_BASE_URL } from './config';
 
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, details) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = Array.isArray(details) ? details : [];
   }
 }
 
@@ -40,7 +41,7 @@ export async function apiRequest(path, { tenantSlug, method = 'GET', body, signa
 
   const payload = await res.json().catch(() => null);
   if (!res.ok || !payload?.success) {
-    throw new ApiError(res.status, payload?.error?.code || 'UNKNOWN_ERROR', payload?.error?.message || 'Request failed');
+    throw new ApiError(res.status, payload?.error?.code || 'UNKNOWN_ERROR', payload?.error?.message || 'Request failed', payload?.error?.details);
   }
   return payload.data;
 }

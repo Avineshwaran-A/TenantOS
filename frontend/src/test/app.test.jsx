@@ -28,6 +28,23 @@ describe('tenant routing', () => {
     expect(document.documentElement.style.getPropertyValue('--brand')).toBe('#123456');
   });
 
+  test.each([
+    ['company-a.localhost:5173', 'company-a', 'Company A', '#2563EB'],
+    ['company-b.localhost:5173', 'company-b', 'Company B', '#DC2626'],
+  ])('%s shows the branding the backend returns for %s', async (host, slug, name, color) => {
+    // The mock answers per requested slug, like the backend registry does.
+    const registry = {
+      'company-a': { slug: 'company-a', name: 'Company A', status: 'active', branding: { primaryColor: '#2563EB' } },
+      'company-b': { slug: 'company-b', name: 'Company B', status: 'active', branding: { primaryColor: '#DC2626' } },
+    };
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((_url, opts) => ok(registry[opts.headers['X-Tenant-Slug']]));
+    renderAt(host);
+    expect(await screen.findByText('Welcome back')).toBeInTheDocument();
+    expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+    expect(fetchMock.mock.calls[0][1].headers['X-Tenant-Slug']).toBe(slug);
+    expect(document.documentElement.style.getPropertyValue('--brand')).toBe(color);
+  });
+
   test('unknown tenant shows not-found and never the login form', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => fail(404, 'TENANT_NOT_FOUND'));
     renderAt('nope.localhost:5173');

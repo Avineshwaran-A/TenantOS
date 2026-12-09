@@ -6,7 +6,8 @@ A multi-tenant B2B SaaS platform. One codebase serves many companies, and each c
 - **its own database**: data is physically separated per tenant
 - **its own branding**: name and colours are loaded from the database
 
-> **Status:** Week 1. Tenant identification, per-tenant database routing and a branded login UI are done.
+> **Status:** Tenant identification, per-tenant database routing, a branded login UI and company
+> self-registration (each company automatically gets its own database) are done.
 > Authentication (JWT) is the next milestone, so the login form does not sign anyone in yet.
 
 ## How it works
@@ -36,6 +37,7 @@ TenantOS/
 │   └── docs/    architecture, API reference, database structure
 ├── frontend/    React + Vite + Tailwind UI     → frontend/README.md
 │   └── src/     tenant detection, pages, components, API client
+├── scripts/     setup.mjs: one-command local setup (npm run setup)
 ├── package.json convenience scripts for both apps (no dependencies)
 └── .nvmrc       Node 22
 ```
@@ -44,35 +46,61 @@ The backend and frontend are independent apps. Each has its own `package.json`, 
 
 ## Quick start
 
-**Requirements:** Node.js 20 or newer, and MongoDB running at `mongodb://127.0.0.1:27017` with a
-`tenantos_master.tenants` collection (see [database docs](backend/docs/DATABASE.md)).
+**You need:**
+- [Node.js](https://nodejs.org) 20 or newer
+- [MongoDB Community Server](https://www.mongodb.com/try/download/community) running locally on port
+  27017, or a MongoDB Atlas cluster (see [Using MongoDB Atlas](#using-mongodb-atlas))
 
 ```bash
-git clone <your-repo-url> TenantOS && cd TenantOS
-npm run install:all
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
+git clone https://github.com/Avineshwaran-A/TenantOS.git
+cd TenantOS
+npm run setup
 ```
+
+`npm run setup`:
+- creates `backend/.env` and `frontend/.env` from the examples; existing files are never overwritten
+- installs both apps' dependencies
+- checks that MongoDB is reachable
+
+A new `backend/.env` points at your **local** MongoDB, with company registration enabled.
 
 Start each app in its own terminal:
 
 ```bash
-npm run dev:backend     # http://localhost:4000
+npm run dev:backend     # API on http://localhost:4000
 ```
 ```bash
-npm run dev:frontend    # http://localhost:5173
+npm run dev:frontend    # UI on http://localhost:5173
 ```
 
-Then open:
+**Try it:**
+1. Open **http://localhost:5173/register** and create a company, for example *Acme Technologies* with the
+   workspace address `acme`.
+2. Click **Continue to workspace**. This opens `http://acme.localhost:5173`, the company's own login page.
+3. Register a second company. Each one gets its own database (`tenant_acme`, …) and can't see the other's data.
 
 | URL | Shows |
 |---|---|
-| http://company-a.localhost:5173 | Company A login page (blue) |
-| http://company-b.localhost:5173 | Company B login page (red) |
-| http://localhost:5173 | "Find your workspace" page |
-| http://unknown.localhost:5173 | "Workspace not found" page |
+| http://localhost:5173 | "Find your workspace", plus a link to create a company |
+| http://localhost:5173/register | Company registration |
+| http://&lt;slug&gt;.localhost:5173 | That company's login page |
+| http://unknown.localhost:5173 | "Workspace not found" |
 
-Browsers resolve `*.localhost` to your machine automatically, so you don't need to edit `/etc/hosts`.
+Browsers resolve `*.localhost` to your own machine, so you don't need to edit `/etc/hosts`.
+Sign-in itself isn't implemented yet; the login page is UI only.
+
+**Troubleshooting:**
+- `EADDRINUSE :4000` or "Found another Vite dev process": the app is already running in another terminal.
+  Stop it with Ctrl-C.
+- The backend exits with "Unable to connect to MongoDB": start MongoDB, or fix `MONGO_URI` in `backend/.env`.
+- Registration says "currently closed": set `ALLOW_TENANT_PROVISIONING=true` in `backend/.env` and restart
+  the backend.
+
+## Using MongoDB Atlas
+Put your own Atlas connection string in `backend/.env` as `MONGO_URI`, and allow your IP under
+Atlas → Network Access. Full steps are in [backend/docs/MONGODB_ATLAS.md](backend/docs/MONGODB_ATLAS.md).
+**Never commit `.env` and never share your connection string.** Everyone who runs TenantOS should use their
+own database, or their own Atlas database user.
 
 ## Tests
 
@@ -91,6 +119,7 @@ Each app has an `.env.example` that lists every setting with a comment. The ones
 |---|---|---|
 | backend | `MONGO_URI`, `MASTER_DB_NAME` | MongoDB connection and the master database |
 | backend | `CORS_ORIGINS` | Exact frontend origins allowed to call the API |
+| backend | `ALLOW_TENANT_PROVISIONING` | Allow company registration, which creates databases (`true` or `false`) |
 | backend | `ALLOW_DEV_TENANT_HEADER` | Dev only: accept the `X-Tenant-Slug` header (ignored in production) |
 | frontend | `VITE_API_BASE_URL` | Backend URL |
 | frontend | `VITE_TENANT_BASE_DOMAIN` | Domain that tenant subdomains sit under (`localhost` in dev) |
@@ -102,12 +131,15 @@ Real `.env` files are git-ignored. Never commit them.
 - [Backend architecture and security notes](backend/docs/ARCHITECTURE.md)
 - [API reference](backend/docs/API.md)
 - [Database structure](backend/docs/DATABASE.md)
+- [Company registration and provisioning](backend/docs/PROVISIONING.md)
+- [Connecting to MongoDB Atlas](backend/docs/MONGODB_ATLAS.md)
 - [Frontend guide](frontend/README.md)
 
 ## Roadmap
 
 1. ~~Tenant identification and database routing~~
 2. ~~Tenant-branded login UI~~
-3. Authentication: per-tenant users, password hashing, JWT bound to the tenant
-4. Dynamic roles and permissions (RBAC)
-5. White-label customization
+3. ~~Company registration with automatic tenant database provisioning~~
+4. Authentication: sign-in for tenant users, JWT bound to the tenant
+5. Dynamic roles and permissions (RBAC)
+6. White-label customization

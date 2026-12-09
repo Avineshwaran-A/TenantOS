@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useTenant } from '../tenant/TenantContext';
 import CenteredCard from '../components/CenteredCard';
 import FullPageSpinner from '../components/FullPageSpinner';
@@ -53,6 +53,12 @@ export default function HomePage() {
           Continue
         </button>
       </form>
+      <p className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-600">
+        New to TenantOS?{' '}
+        <Link to="/register" className="font-medium text-slate-900 underline underline-offset-2 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 rounded">
+          Create a company account
+        </Link>
+      </p>
     </CenteredCard>
   );
 }

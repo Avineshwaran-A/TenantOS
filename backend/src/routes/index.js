@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const tenantContext = require('../middleware/tenantContext');
 const asyncHandler = require('../utils/asyncHandler');
 const users = require('../controllers/users.controller');
+const companies = require('../controllers/companies.controller');
 
 const router = express.Router();
 
@@ -18,6 +19,9 @@ router.get('/health', (req, res) => {
 });
 
 // Everything below requires a resolved, active tenant.
+// Platform-level (no tenant context): creates a new tenant. Gated by ALLOW_TENANT_PROVISIONING.
+router.post('/companies/register', asyncHandler(companies.registerCompany));
+
 // Applied per route so unknown paths still return ROUTE_NOT_FOUND.
 router.get('/tenant', tenantContext, (req, res) => res.json({ success: true, data: req.tenant }));
 router.get('/users', tenantContext, asyncHandler(users.listUsers));

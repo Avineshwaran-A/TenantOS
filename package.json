@@ -3,11 +3,14 @@
   "private": true,
   "description": "TenantOS: multi-tenant B2B SaaS platform (backend + frontend)",
   "scripts": {
+    "setup": "node scripts/setup.mjs",
     "install:all": "npm --prefix backend install && npm --prefix frontend install",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "test": "npm --prefix backend test && npm --prefix frontend test",
     "build": "npm --prefix frontend run build"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

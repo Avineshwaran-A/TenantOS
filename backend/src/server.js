@@ -2,11 +2,12 @@
 const config = require('./config/env');
 const { createApp } = require('./app');
 const { connectMaster, disconnectMaster } = require('./db/masterConnection');
+const { redactMongoUri } = require('./utils/redactUri');
 
 async function start() {
   try {
     await connectMaster();
-    console.log(`[mongo] connected to master database "${config.masterDbName}"`);
+    console.log(`[mongo] connected to ${redactMongoUri(config.mongoUri)}, master database "${config.masterDbName}"`);
   } catch (err) {
     console.error(`[mongo] ${err.message}`);
     process.exit(1);

@@ -6,6 +6,10 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, minlength: 1, maxlength: 100 },
     email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
     status: { type: String, enum: ['active', 'inactive'], default: 'active' },
+    // Role names are plain strings so a later RBAC milestone can map them to permissions.
+    role: { type: String, enum: ['owner', 'admin', 'member'], default: 'member' },
+    // scrypt hash (see utils/password.js). Never selected or serialised by default.
+    passwordHash: { type: String, select: false },
   },
   { timestamps: true, collection: 'users', strict: 'throw', versionKey: false }
 );
@@ -16,6 +20,7 @@ userSchema.set('toJSON', {
   transform(_doc, ret) {
     ret.id = String(ret._id);
     delete ret._id;
+    delete ret.passwordHash;
     return ret;
   },
 });

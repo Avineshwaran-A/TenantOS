@@ -7,3 +7,4 @@ process.env.BASE_DOMAIN = 'tenantos.test';
 process.env.CORS_ORIGINS = 'http://company-a.localhost:5173';
 process.env.CORS_ALLOW_LOCALHOST_TENANTS = 'true';
 process.env.FRONTEND_DEV_PORT = '5173';
+process.env.ALLOW_TENANT_PROVISIONING = 'false';

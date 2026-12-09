@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "db:check": "node scripts/db-check.js",
+    "db:copy": "node scripts/copy-to-atlas.js"
   },
   "engines": {
     "node": ">=20"

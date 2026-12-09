@@ -12,11 +12,12 @@
 }
 ```
 Current tenants are `company-a → tenant_company-a` and `company-b → tenant_company-b`.
-Recommended (not applied): `db.tenants.createIndex({ slug: 1 }, { unique: true })`.
+Registration adds `status: "provisioning" | "failed"` and a `provisioning` sub-document, and creates unique indexes on `slug` and `dbName` the first time it runs ([PROVISIONING.md](PROVISIONING.md)).
 
 ## Tenant database `tenant_<slug>`, collection `users`
 ```js
-{ _id, name, email /* lowercased, unique within the tenant */, status: "active"|"inactive", createdAt, updatedAt }
+{ _id, name, email /* lowercased, unique within the tenant */, status: "active"|"inactive",
+  role: "owner"|"admin"|"member" /* default "member" */, passwordHash? /* scrypt, never returned */, createdAt, updatedAt }
 ```
 MongoDB creates a tenant database when the first user is inserted. The service creates the unique `email`
 index in each tenant database.

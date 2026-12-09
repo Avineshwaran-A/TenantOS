@@ -18,6 +18,11 @@ cp .env.example .env     # then adjust; never commit .env
 npm run dev              # or: npm start
 ```
 
+| Script | Purpose |
+|---|---|
+| `npm run db:check` | Check the `MONGO_URI` connection and list tenants (read-only) |
+| `npm run db:copy` | Copy local tenant data to `MONGO_URI` (dry run unless you add `-- --apply`) |
+
 ## Try it (development)
 ```bash
 curl localhost:4000/api/health
@@ -38,6 +43,8 @@ One test suite reads the real `tenantos_master` without writing to it, to confir
 resolve to their real databases.
 
 ## Docs
+- [Company registration and tenant provisioning](docs/PROVISIONING.md)
+- [Connecting to MongoDB Atlas](docs/MONGODB_ATLAS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [API reference](docs/API.md)
 - [Database structure](docs/DATABASE.md)

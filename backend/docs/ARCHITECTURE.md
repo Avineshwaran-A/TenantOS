@@ -40,6 +40,43 @@ src/
 - **Tenant records are not cached.** Each request does one master lookup, so deactivating a tenant takes
   effect immediately. A short TTL cache can be added later if the lookup becomes a bottleneck.
 
+## Master database and tenant registry
+`tenantos_master.tenants` is the only place that maps a subdomain to a database. Each record holds the
+`slug` (the subdomain label), the `status` (`active` is required) and the `dbName`, plus display fields
+(`name`, `branding`, `companyDetails`, `subscription`). See [DATABASE.md](DATABASE.md).
+The registry stores a **database name, not a connection string**. All tenant databases live on the cluster
+that `MONGO_URI` points to, so no credentials are kept in tenant records.
+
+If a tenant ever needs its own cluster, add a field such as `connectionSecretRef` holding the **name** of a
+secret (an environment variable, or a key in a secrets manager such as AWS Secrets Manager or Vault). Resolve
+it on the server when the connection is opened. Never store a plaintext connection string or password in a
+tenant document.
+
+## Tenant connection lifecycle
+1. **Startup:** `connectMaster()` opens one connection to the cluster. If it fails, the server exits.
+2. **First request for a tenant:** `getTenantConnection()` checks the `dbName` (it must be `tenant_<slug>`
+   and not the master DB), then calls `baseConnection.useDb(dbName)` and caches the handle by `dbName`
+   together with the slug that owns it.
+3. **Later requests:** the cached handle is reused. No new sockets are opened, because `useDb` shares the
+   base connection's pool.
+4. **Eviction:** after `MAX_TENANT_CONNECTIONS` tenants, the least recently used handle is dropped from the
+   cache. It doesn't need closing, because it shares the pool.
+5. **Shutdown:** `SIGINT`/`SIGTERM` closes the HTTP server, then the base connection.
+6. **Database creation:** MongoDB creates `tenant_<slug>` on its first write. A database can only be reached
+   through a registry record, so a client-supplied slug that isn't registered never creates one.
+
+## Frontend hostname detection
+`frontend/src/tenant/slug.js` takes `window.location.host` (for example `company-a.localhost:5173`), removes
+the port, and returns the single label in front of `VITE_TENANT_BASE_DOMAIN`. The root domain and nested
+subdomains (`a.b.localhost`) resolve no tenant. The frontend never decides on its own that a tenant exists:
+`TenantProvider` asks `GET /api/tenant`, and only an active tenant confirmed by the backend unlocks `/login`.
+
+## Testing locally with subdomains
+Browsers resolve `*.localhost` to 127.0.0.1, so `http://company-a.localhost:5173` and
+`http://company-b.localhost:5173` work without editing `/etc/hosts`. The frontend sends the slug in the
+dev-only `X-Tenant-Slug` header to the API on `localhost:4000`. In production the API resolves the tenant
+from its own `Host` header instead.
+
 ## Security status and next milestone (authentication)
 There is **no authentication yet**. Anyone who can reach a tenant's hostname can read and create that tenant's
 users. This milestone is **not production-ready**. The next milestone needs:
